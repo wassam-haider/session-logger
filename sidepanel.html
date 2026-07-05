@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-width: 300px;
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+    }
+
+    .header {
+      background: #161b22;
+      border-bottom: 1px solid #21262d;
+      padding: 14px 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #58a6ff, #3fb950);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #0d1117;
+      flex-shrink: 0;
+    }
+
+    .header-text { flex: 1; }
+    .header-text h1 { font-size: 14px; font-weight: 600; color: #f0f6fc; }
+    .header-text p  { font-size: 11px; color: #7d8590; margin-top: 1px; }
+
+    .reset-link {
+      font-size: 10px; color: #7d8590; background: none; border: none;
+      cursor: pointer; text-decoration: underline; padding: 4px;
+    }
+    .reset-link:hover { color: #f85149; }
+
+    .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+    .section-label {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .06em; color: #7d8590; margin-bottom: 4px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 7px 10px;
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 6px; color: #e6edf3; font-size: 12px;
+      outline: none; transition: border-color .15s;
+    }
+    input:focus { border-color: #58a6ff; }
+
+    .steps { display: flex; flex-direction: column; gap: 6px; }
+
+    .step-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 8px; cursor: pointer;
+      transition: border-color .15s, background .15s;
+      text-align: left; width: 100%;
+    }
+    .step-btn:hover:not(:disabled) { background: #1c2128; border-color: #58a6ff; }
+    .step-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #21262d; border: 1px solid #30363d;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #7d8590;
+      flex-shrink: 0;
+    }
+    .step-btn.done .step-num { background: #1f4d2a; border-color: #3fb950; color: #3fb950; }
+
+    .step-info strong { display: block; font-size: 12px; color: #f0f6fc; }
+    .step-info span   { font-size: 11px; color: #7d8590; }
+
+    .status {
+      font-size: 11px; padding: 7px 10px;
+      border-radius: 6px; border: 1px solid #30363d;
+      background: #161b22; color: #7d8590;
+      min-height: 32px; line-height: 1.5;
+    }
+    .status.ok  { color: #3fb950; border-color: #1f4d2a; background: #0d1f11; }
+    .status.err { color: #f85149; border-color: #6e1c1c; background: #1a0a0a; }
+    .status.info{ color: #58a6ff; border-color: #1a3a5c; background: #0c1929; }
+
+    .divider { border: none; border-top: 1px solid #21262d; }
+
+    .badge {
+      font-size: 10px; color: #7d8590; font-weight: 400;
+      text-transform: none; letter-spacing: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">S</div>
+  <div class="header-text">
+    <h1>Session Logger</h1>
+    <p>Session summary → GitHub</p>
+  </div>
+  <button class="reset-link" id="btnReset" title="Clear current session flow (not your saved logs)">reset flow</button>
+</div>
+
+<div class="body">
+
+  <div>
+    <div class="section-label">GitHub Settings</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <input type="text"     id="ghUser"   placeholder="GitHub username" />
+      <input type="text"     id="ghRepo"   placeholder="Repository name (e.g. my-notes-repo)" />
+      <input type="text"     id="ghFolder" placeholder="Folder in repo (e.g. sessions)" />
+      <input type="password" id="ghToken"  placeholder="GitHub personal access token" />
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <div>
+    <div class="section-label">Session Context</div>
+    <div class="steps">
+      <button class="step-btn" id="btnAttachLogs">
+        <div class="step-num">↓</div>
+        <div class="step-info">
+          <strong>Attach session logs <span class="badge" id="cacheInfo"></span></strong>
+          <span>Syncs cached logs from GitHub, pastes into chat</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <div>
+    <div class="section-label">Log This Session</div>
+    <div class="steps">
+
+      <button class="step-btn" id="btnPaste">
+        <div class="step-num">1</div>
+        <div class="step-info">
+          <strong>Paste prompt into chat</strong>
+          <span>Injects the summary prompt into the active tab</span>
+        </div>
+      </button>
+
+      <button class="step-btn" id="btnCopy" disabled>
+        <div class="step-num">2</div>
+        <div class="step-info">
+          <strong>Copy AI response</strong>
+          <span>Grabs the last message from the AI</span>
+        </div>
+      </button>
+
+      <button class="step-btn" id="btnUpload" disabled>
+        <div class="step-num">3</div>
+        <div class="step-info">
+          <strong>Upload to GitHub</strong>
+          <span>Creates a new .txt file in your repo</span>
+        </div>
+      </button>
+
+    </div>
+  </div>
+
+  <div class="status" id="status">Ready. Fill in GitHub settings, then click Step 1.</div>
+
+</div>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>
